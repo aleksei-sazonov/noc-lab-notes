@@ -1,28 +1,60 @@
-# Шпаргалка NOC-инженера (Cheat Sheet)
+# 🛠️ Шпаргалка NOC-инженера (Cheat Sheet)
 
-## 🛠️ Диагностика сети
-*   `ip a` — показать IP-адреса.
-*   `ip route get 8.8.8.8` — показать, через какой интерфейс пойдет трафик.
-*   `ping 8.8.8.8` — проверить связь (L3).
-*   `ss -tlnp` — показать, какие порты слушаются (L4).
-*   `nc -zv <IP> <порт>` — проверить, открыт ли порт снаружи (L4).
-*   `curl -I http://...` — проверить HTTP-ответ (L7).
-
-## 🛡️ Если сломался DNS (Temporary failure in name resolution)
-1. `resolvectl status` — посмотреть, какой DNS используется.
-2. Если VPN перехватил DNS: `sudo resolvectl dns <интерфейс> ""`
-3. Задать DNS вручную: `sudo resolvectl dns wlp3s0 8.8.8.8`
-4. Перезапустить: `sudo systemctl restart systemd-resolved`
+## 🐧 Linux (Базовые команды)
+* `df -h` — показать свободное место на дисках (в ГБ/МБ).
+* `du -sh /path/* | sort -rh | head -n 10` — найти 10 самых тяжелых папок в директории.
+* `free -h` — показать использование оперативной памяти.
+* `ps aux` — список всех запущенных процессов.
+* `top` (или `htop`) — интерактивный монитор процессов.
+* `chmod 600 file` — права: владелец (чтение/запись), остальные (ничего).
+* `chown user:group file` — сменить владельца файла.
 
 ## ⚙️ Управление службами (systemd)
-*   `systemctl status <имя>` — проверить статус.
-*   `sudo systemctl start <имя>` — запустить.
-*   `sudo systemctl enable <имя>` — добавить в автозагрузку.
-*   `journalctl -u <имя>` — посмотреть логи службы.
-*   `sudo systemctl daemon-reload` — применить новый конфиг службы.
+* `systemctl status <service>` — проверить статус службы (active/running).
+* `systemctl start/stop/restart <service>` — запустить/остановить/перезапустить.
+* `systemctl reload <service>` — перечитать конфиг без остановки (без даунтайма).
+* `systemctl enable <service>` — добавить в автозагрузку.
+* `systemctl daemon-reload` — перечитать *юнит-файлы* (после изменения `.service` файла).
+* `journalctl -u <service>` — посмотреть логи службы.
+* `journalctl -u <service> -f` — следить за логами в реальном времени.
 
-## 📁 Полезные команды
-*   `tail -n 10 <файл>` — последние 10 строк файла.
-*   `tail -f <файл>` — смотреть файл в реальном времени (Ctrl+C для выхода).
-*   `grep "слово" <файл>` — найти слово в файле.
-*   `pkill <имя>` — убить процесс по имени.
+## 🌐 Сеть и Диагностика
+* `ip a` — показать IP-адреса интерфейсов.
+* `ip route get 8.8.8.8` — показать, через какой интерфейс пойдет трафик (L3).
+* `ping -c 4 8.8.8.8` — проверить связь (L3).
+* `ss -tlnp` — показать слушающие TCP-порты и их процессы (L4).
+* `nc -zv <IP> <port>` — проверить, открыт ли порт снаружи (L4).
+* `curl -I http://...` — проверить HTTP-ответ (только заголовки) (L7).
+* `tcpdump -i <interface> -n` — слушать трафик (например, `port 80` или `icmp`).
+
+## 📡 DNS (Проблемы с резолвом)
+* `resolvectl status` — посмотреть текущие DNS-серверы.
+* `resolvectl dns <interface> 8.8.8.8` — задать DNS вручную.
+* `cat /etc/resolv.conf` — посмотреть файл резолвера (часто symlink).
+* `systemctl restart systemd-resolved` — перезапустить службу DNS.
+
+## 📜 Bash (Скрипты)
+* `#!/bin/bash` — шебанг (первая строка скрипта).
+* `VAR=$(command)` — выполнить команду и сохранить результат в переменную.
+* `if [ -f "$FILE" ]; then ... fi` — проверить, существует ли файл.
+* `>> file.log 2>&1` — перенаправить stdout и stderr в файл.
+* `chmod +x script.sh` — сделать скрипт исполняемым.
+* `crontab -e` — редактировать расписание (Cron).
+* `* * * * * /path/script.sh` — запускать каждую минуту.
+* **Ротация логов:** настраивается через `/etc/logrotate.d/` (опции `daily`, `rotate 7`, `size 10M`, `copytruncate`).
+
+## 🐳 Docker
+* `docker ps` — список запущенных контейнеров.
+* `docker logs <container>` — логи контейнера.
+* `docker stop/start/rm <container>` — остановить/запустить/удалить.
+* `docker build -t my-image:v1 .` — собрать образ из `Dockerfile`.
+* `docker run -d -p 8080:80 --name my-site my-image:v1` — запустить контейнер в фоне с пробросом порта.
+* `docker compose up -d` (или `docker-compose up -d`) — запустить проект из `docker-compose.yml`.
+* `docker compose ps` — статус контейнеров в проекте.
+* `docker compose down` — остановить и удалить контейнеры проекта.
+
+## 📊 Мониторинг (Prometheus + Grafana)
+* `node_exporter` — слушает порт `9100`, отдает метрики ОС.
+* `prometheus` — слушает порт `9090`, собирает метрики (scraping).
+* `grafana` — слушает порт `3000`, визуализирует данные.
+* **Проверка таргетов:** `http://<IP>:9090/targets` (должны быть UP).

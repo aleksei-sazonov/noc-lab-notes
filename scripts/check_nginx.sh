@@ -4,10 +4,10 @@
 LOG_FILE="/home/sa2/noc_lab/scripts/nginx_check.log"
 
 if systemctl is-active --quiet nginx; then
-    echo "$(date '+%Y-%n-%d %H:%M:%S') - Nginx is UP . OK." >> "$LOG_FILE"
+    echo "$(date '+%Y-%m-%d %H:%M:%S') - Nginx is UP . OK." >> "$LOG_FILE"
 else
-    echo "$(date '+%Y-%n-%d %H:%M:%S') - Nginx is  DOWN! Restarting..." >> "$LOG_FILE"
-    sudo systemctl restart nginx
+    echo "$(date '+%Y-%m-%d %H:%M:%S') - Nginx is  DOWN! Restarting..." >> "$LOG_FILE"
+    sudo /bin/systemctl restart nginx
 
     if systemctl is-active --quiet nginx; then
         echo "$(date '+%Y-%m-%d %H:%M:%S') - Nginx successfully restarted." >> "$LOG_FILE"
